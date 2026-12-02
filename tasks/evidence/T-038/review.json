@@ -1,0 +1,220 @@
+{
+  "status": "complete",
+  "verdict": "Ready to merge",
+  "verdict_reason": "No current actionable findings remain after both review fixes were cleared by their original reviewers. The final 372-test suite passes. The disclosed alpha.1 host initialization failure limits the runtime compatibility claim.",
+  "scope": {
+    "base": "8111323f486bb9c4eab4ca4b0e5951f712eadd1d",
+    "branch": "feat/plan-baseline-reviews",
+    "head_sha": "8111323f486bb9c4eab4ca4b0e5951f712eadd1d",
+    "pr_url": null,
+    "files_changed": 35,
+    "mode": "standalone"
+  },
+  "intent": "Extend the existing Advisor plugin with hard plan review before host user approval and hard completion code review against a once-captured dirty Git snapshot, keeping tool-less Advisor, source default soft mode, and private session-keyed storage. Compatibility is measured across ten published dsh prereleases; alpha1 runtime cannot be proven because its published host fails before plugin loading.",
+  "intent_confidence": "explicit",
+  "reviewers": [
+    "correctness",
+    "project-standards",
+    "testing",
+    "maintainability",
+    "agent-native",
+    "security",
+    "reliability",
+    "api-contract",
+    "adversarial"
+  ],
+  "findings": [],
+  "actionable_findings": [],
+  "triage_groups": [],
+  "pre_existing_findings": [],
+  "requirements_completeness": {
+    "plan": "/workspace/dsh-advisor-design/codex-execution-brief.md",
+    "source": "explicit",
+    "requirements": [
+      {
+        "id": "Plan pre-approval gate",
+        "status": "met",
+        "evidence": [
+          "lib/implementation-review.js:114",
+          "lib/index.js:633",
+          "test/implementation-review.test.js"
+        ],
+        "note": "Hard plan review precedes host approval; revise, blocked and Advisor failures deny exit. Missing optional plan mode degrades visibly."
+      },
+      {
+        "id": "Baseline capture",
+        "status": "met",
+        "evidence": [
+          "lib/baseline.js:76",
+          "lib/implementation-review.js:92",
+          "test/baseline.test.js"
+        ],
+        "note": "Captures headCommitId and dirty/untracked snapshotId once at approved exit, plan off, first mutation or manual pin, without moving user Git state."
+      },
+      {
+        "id": "Baseline completion review",
+        "status": "met",
+        "evidence": [
+          "lib/implementation-review.js:161",
+          "lib/implementation-review.js:191",
+          "test/implementation-review.test.js"
+        ],
+        "note": "Completion review uses the retained snapshot, fails closed on missing/invalid evidence or Advisor failure, rechecks new changes, and exposes manual review and explicit skip. Compacted and delegated mutation regressions were fixed and rechecked."
+      },
+      {
+        "id": "Privacy and controls",
+        "status": "met",
+        "evidence": [
+          "lib/baseline.js:100",
+          "lib/config.js:228",
+          "lib/client/render.js:712"
+        ],
+        "note": "Tracked patches are disclosed by default; untracked bodies require opt-in. Redaction precedes truncation, incomplete evidence is visible, and config/settings/status controls are present."
+      },
+      {
+        "id": "Compatibility",
+        "status": "met",
+        "evidence": [
+          "COMPATIBILITY.md",
+          "tasks/evidence/T-038/final-results.json",
+          "package.json"
+        ],
+        "note": "All ten specified releases pass published-type and packed-install checks, meeting the stated per-version evidence acceptance. Nine pass runtime checks; 0.2.3-alpha.1 runtime remains unverified because its host fails before plugin loading. No host patch or appendPluginRecord use."
+      },
+      {
+        "id": "Preserve upstream",
+        "status": "met",
+        "evidence": [
+          "lib/config.js:51",
+          "lib/index.js",
+          "README.md",
+          "FORK.md"
+        ],
+        "note": "Existing plugin structure, source soft default, optional per-turn review and tool-less Advisor guard remain; docs and fork differences were updated."
+      }
+    ],
+    "implementation_units": [],
+    "unrequested_behavior_rules": [],
+    "note": "Checked the brief and authoritative Chinese design against the reviewed implementation. Remote publishing and final delivery are parent-owned follow-up steps outside this local review."
+  },
+  "learnings": [],
+  "agent_native_gaps": [],
+  "deployment_notes": [],
+  "residual_risks": [
+    "Runtime compatibility for dsh 0.2.3-alpha.1 remains unverified: its published host fails during LlmRuntime initialization before plugin loading. Type-check and packed-install passes do not prove runtime behavior; COMPATIBILITY.md:24-26 and tasks/evidence/T-038/final-results.json disclose this limitation."
+  ],
+  "testing_gaps": [],
+  "peer": {
+    "outcome": "in-process-fallback",
+    "coverage": "Cross-model pass: not run. Automatic approval review rejected exporting reviewed repository content to the external Claude provider; no job started and no content was sent. The in-process adversarial reviewer covered the lens."
+  },
+  "coverage": {
+    "depth": "full",
+    "reviewer_selection": [
+      {
+        "reviewer": "correctness",
+        "tier": "session",
+        "reason": "always-on"
+      },
+      {
+        "reviewer": "project-standards",
+        "tier": "mid",
+        "reason": "AGENTS.md instruction fallback with CONVENTIONS.md and DOMAIN.md"
+      },
+      {
+        "reviewer": "testing",
+        "tier": "mid",
+        "reason": "new behavior tests and real-host compatibility harness"
+      },
+      {
+        "reviewer": "maintainability",
+        "tier": "mid",
+        "reason": "752 executable non-test changed lines and new baseline/review modules"
+      },
+      {
+        "reviewer": "agent-native",
+        "tier": "mid",
+        "reason": "new Advisor prompts, commands and Executor hard gates"
+      },
+      {
+        "reviewer": "security",
+        "tier": "session",
+        "reason": "privacy disclosure, persistent private state and tool-less trust boundaries"
+      },
+      {
+        "reviewer": "reliability",
+        "tier": "mid",
+        "reason": "timeout/failure handling and persistent review lifecycle"
+      },
+      {
+        "reviewer": "api-contract",
+        "tier": "mid",
+        "reason": "published host compatibility range and cross-version public seams"
+      },
+      {
+        "reviewer": "adversarial",
+        "tier": "session",
+        "reason": "hard verification guards, snapshot persistence and ordering"
+      }
+    ],
+    "suppressed_by_confidence": {},
+    "mode_aware_demotions": 0,
+    "malformed_findings": 0,
+    "malformed_returns": 0,
+    "first_evidence_backfilled": 0,
+    "missing_first_evidence_demotions": 0,
+    "settlement_suppressions": 0,
+    "review_policy": {
+      "sources": [],
+      "removed": 0,
+      "regraded": 0,
+      "not_applied": []
+    },
+    "compound_packs": {
+      "roots": [],
+      "warnings": [],
+      "errors": []
+    },
+    "validator": {
+      "outcome": "empty-batch",
+      "selected": 0,
+      "confirmed": 0,
+      "rejected": 0,
+      "unresolved": 0,
+      "malformed": 0,
+      "failed": 0,
+      "shortcut_skipped": 0,
+      "protected_subject_reclassifications": 0,
+      "degraded_blockers": 0,
+      "reason": "No current primary findings remain after same-reviewer rechecks.",
+      "evidence_basis": "No cross-model corroboration shortcut used; no batch launched because no primary findings remain."
+    },
+    "failed_reviewers": [],
+    "bound_exceeded": [],
+    "verification": {
+      "final_suite": "372 tests PASS, parent-confirmed after both fixes",
+      "packed_source_parity": "All 44 packed files match current source across 10 installs, parent-confirmed",
+      "typechecks": "10/10 PASS",
+      "packed_installs": "10/10 PASS",
+      "packed_runtimes": "9 PASS; 0.2.3-alpha.1 BLOCKED before plugin loading",
+      "agentmap": "lint PASS; anchors 101/101",
+      "browser": "settings interactions PASS using mocked configForms adapter"
+    },
+    "notes": [
+      "Full depth was required by the scope helper: 752 executable non-test changed lines, 1761 changed lines, large size band.",
+      "Project standards used AGENTS.md with CONVENTIONS.md and DOMAIN.md; no CODING_STANDARDS.md or base REVIEW.md policy exists.",
+      "Historical P2 compacted-history test coverage and P1 missing baseline after child-only edits were fixed by the parent and independently cleared by the same reviewers. Initial and recheck artifacts remain in the run directory.",
+      "Latest structured returns and the agent-native report describe the rechecked tree. Four high-priority agent capabilities are covered; command-registration degradation is visible while automatic gates remain active.",
+      "The empty-tree Git log expression is accepted by Git and needs no production change.",
+      "Correctness could not rerun its targeted tests because sandbox spawnSync returned EPERM and automatic approval review timed out on escalation; source tracing and a temporary Git reproduction supplemented parent-reported suite and matrix evidence.",
+      "No local fixes were applied by this report-only review. No remote operation was performed by the report leaf."
+    ],
+    "not_checked": [
+      "Live model-provider smoke",
+      "Full hosted browser or native CLI integration; runtime checks use deterministic Advisor responses"
+    ],
+    "risk": "Do not present dsh 0.2.3-alpha.1 runtime compatibility as proven."
+  },
+  "artifact_path": "/tmp/dev-flow-1000/ce-code-review/20261202-195943-33fba5a1",
+  "run_id": "20261202-195943-33fba5a1"
+}

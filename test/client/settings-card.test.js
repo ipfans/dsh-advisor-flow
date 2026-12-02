@@ -427,6 +427,18 @@ test('R-02-001/AC-01 官方 Switch 本体可点：门子开关翻转入 patch（
     planGateSwitch.listeners.click[0]();
     assert.equal(controller.getState().patch.gates.plan.enabled, false);
     assert.equal(findById(container, 'advisor-privacy-redact-secrets').attrs.role, 'switch', '密钥脱敏为官方 Switch 形态');
+    for (const [id, group, key, value] of [
+        ['advisor-planReview', 'planReview', 'enabled', false],
+        ['advisor-codeReview', 'codeReview', 'enabled', false],
+        ['advisor-codeReviewDiff', 'privacy', 'codeReviewDiff', false],
+        ['advisor-untrackedContent', 'privacy', 'untrackedContent', true],
+    ]) {
+        const control = findById(container, id);
+        assert.equal(control.attrs.role, 'switch');
+        control.listeners.click[0]();
+        assert.equal(controller.getState().patch[group][key], value);
+    }
+
 });
 
 test('R-02-001 循环门阈值随门开关联动禁用；守则门块无策略/阈值控件（东家目验）', async () => {

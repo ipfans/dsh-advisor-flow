@@ -1,0 +1,15 @@
+# Settings browser verification
+
+Checked 2026-12-02 using agent-browser session `advisor-db5ebe3ecbb7`, Chromium, and an isolated loopback HTTP fixture.
+
+The fixture imports the actual `renderSettingsCard` and `createSettingsCardController` source. Its configForms adapter uses localStorage and can reject mutation requests. This verifies the plugin card in a real DOM; it is not a full dsh web/profile integration test.
+
+Passed:
+
+1. Default mode is soft; plan review, code review, and tracked diff disclosure switches are on; untracked content is off.
+2. Actual clicks on the four new switches produce the corresponding configuration paths.
+3. Save clears the draft and persists all four values; reloading shows the saved values.
+4. A host-style rejected save displays `保存被宿主拒绝：配置可能已被其他端修改，请重试`, retains the unsaved draft, and leaves saved configuration unchanged.
+5. Discard clears the draft and restores saved values.
+
+Browser and temporary server were closed after testing. Fixture: `/tmp/dsh-advisor-browser` in the execution environment. Unit coverage also exercises these same controls in `test/client/settings-card.test.js`.
