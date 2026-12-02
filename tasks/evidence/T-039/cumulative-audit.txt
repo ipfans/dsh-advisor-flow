@@ -1,0 +1,197 @@
+Independent cumulative audit — T-039 input
+Reviewer: /root/simplify_review (read-only independent subagent)
+Review date: 2026-12-03
+Disposition: PASS with the nonblocking residuals recorded below.
+
+PURPOSE AND SCOPE
+
+Purpose understanding: verify that the changes accumulated since the registered
+T-037 reset still form a coherent product and engineering contract, including
+changes that individual T-038 reviews cannot see. The product must retain the
+upstream plugin and soft default, review plans before host approval, and review
+implementation against an immutable pre-work snapshot without changing the user
+index, branch, stash, or worktree. Private storage and actual published dsh seams
+must support the requested release matrix without inventing host APIs.
+
+Fixed window: registration commit 917673738efccc6d266027529dc4dd464819596d
+through HEAD 8111323f486bb9c4eab4ca4b0e5951f712eadd1d and the final T-038
+worktree, including staged and unstaged changes. The reset resolver independently
+returned 9176737. This is a cumulative two-axis audit, not a replacement for the
+separate full T-038 code-review receipt or a second invocation of that workflow.
+
+Every intervening commit was included:
+  b1a71e1 — T-036 closure
+  0a30097 — v6 migration, milestones, conventions, mechanical tools
+  a42b565 — delivered milestone checkboxes
+  c12a0d1 — commit-validator forward-looking closure handling
+  083e627 — post-rewrite reference synchronization
+  4b9040e — hash naming/secret-scan adjustment
+  7156e69 — Windows post-rewrite executable allowance
+  92525d2 — canonical archival/qualified-reference and audit exemptions
+  9ef0eea — v9 workflow, single-writer, solution semantic additions
+  267940f — v10 canonical alignment
+  8111323 — v11 test-first discipline
+
+The broad historical tooling diff was read in full, including agentmap_lint.py,
+agentmap_validate_commit_msg.py, agentmap_rewrite_fix.py, hooks, and their connected
+rules. Canonical-managed file exemptions affect semantic line counting, not this
+audit's scope. The inherited committed window contains 118 counted semantic lines;
+T-038 adds enough to trigger the configured 300-line cumulative threshold.
+
+Standards sources: AGENTS.md, CONVENTIONS.md and their linked rules; DOMAIN.md;
+SOLUTION.md boundaries and contracts; existing repository implementation and test
+patterns. Spec sources: window commit messages and T-036/T-037 context; active
+T-038, its PRD requirements and ACs, C-036, the authorized English execution brief,
+and authoritative Chinese design.md. Connected production code, tests, package
+metadata, compatibility runners/evidence, and both README languages were checked.
+Generated lib/client.js was treated as a build artifact, with client source and
+build evidence used for behavior review. No repository files were edited by this
+reviewer and no other agents were spawned for this cumulative pass.
+
+STANDARDS FINDINGS
+
+Resolved blocking document drift (same-reviewer recheck):
+
+1. PRD.md R-02-004 and README privacy statements promised that ordinary repo
+   context controls also barred all baseline patch disclosure. That contradicted
+   the new default privacy.codeReviewDiff behavior. The parent scoped ordinary
+   consultation and documented the independent tracked-patch exception, while
+   retaining opt-in for untracked bodies. English and Chinese READMEs agree.
+
+2. SOLUTION.md product contract omitted the new commands, switch defaults, fixed
+   failure modes and independent privacy behavior. It now names pin-baseline,
+   code-review, skip-code-review, status additions, exact mutating tool defaults,
+   block-tool/block-close, and codeReviewDiff. These match connected code.
+
+3. SOLUTION.md data-view inherited the claim that outcome JSONL was the only
+   persisted schema and had no reader. It now distinguishes outcome v:1 JSONL
+   from version:1 session-private baseline JSON, gives its storage path and
+   reader, and describes invalid/unreadable-state fail-closed behavior. The
+   C-036 reference now points to its actual split RATIONALE file.
+
+4. The inherited SOLUTION runtime inventory said no acceptance criterion needed
+   cross-role participation. R-01-010 now requires Executor, Advisor, and user
+   approval in sequence. A journey with rejection/failure branches and explicit
+   bypass notes was added; DOMAIN now includes independent review entries and
+   scopes the old unconditional consultation-failure guarantee. The verification
+   date was updated. The runtime-view table retains the exact locator required
+   by the mechanical schema and references the journey in its applicability cell.
+
+5. PRD.md:177-184 still said soft mode forbids every mandatory review, contradicting
+   the independent default reviews. The parent scoped R-01-009's introduction,
+   AC-03 and AC-05 to upstream turn review and the no-baseline-difference condition.
+   SOLUTION.md:639 now carries the same condition. Final recheck passes.
+
+Nonblocking inherited tooling residuals, retained rather than modifying canonical
+managed files outside this product task:
+
+H1. Medium, tools/agentmap_rewrite_fix.py:95 and :158. build_targets adds both a
+    full 40-character old hash and its 12-character prefix for one rewritten
+    commit. For a shorter evidence citation, rewrite_spans counts both keys as
+    different candidates and declines a unique logical mapping. Reproduced in a
+    temporary real Git repository with one commit amended to its replacement:
+    target key lengths were [40,12]; a full-hash citation was replaced, while the
+    unique seven-character citation stayed old and appeared in the stuck list.
+    Impact: post-rewrite synchronization can leave common short evidence hashes
+    unresolved. This delivery performs no history rewrite, so it does not block
+    the requested product behavior or audit reset. The parent explicitly accepted
+    recording this residual without modifying the historical managed tool.
+
+H2. Low, tools/agentmap_lint.py:3584-3589. Cumulative completed-task counting uses
+    task_id > reset_task rather than closure commits after the reset. T-036 was
+    active at 9176737 and closed in b1a71e1, but its lower ID excludes it from that
+    count. The separate semantic-line trigger still requires this audit, and this
+    audit includes b1a71e1. The general limitation matters for older tasks closed
+    after a later-ID reset; it does not create an omitted change in this review.
+
+SPEC FINDINGS
+
+No remaining runtime blocker was identified in the cumulative pass. Plan review
+uses the existing judge and consultation path before next()/host approval. The
+awaited post-execute approved-result hook captures before later tools in the same
+batch. Plan-off and first mutation provide documented fallback capture points.
+Private session-keyed state keeps headCommitId and snapshotId; the temporary Git
+index captures dirty/untracked state, including real files hidden by index flags.
+The original baseline is reused, invalid baselines do not fall back to HEAD, and
+completion fingerprints change with implementation or disclosure settings.
+
+Implementation review remains independent of mode:soft. The original optional
+hard turn review is retained and runs only when no implementation difference
+needs baseline review, following Chinese design section 6.4. Untracked bodies are
+private by default per section 6.3. FORK.md records those clarifications against
+the English brief and the user's remote-command override. No appendPluginRecord
+call was introduced. Existing Advisor tool denial and shared material/redaction
+boundaries remain in the connected path. The protected baseline and implementation
+review proof tests were not weakened or removed.
+
+Compatibility is deliberately qualified, not certified for all ten runtimes:
+the evidence records all ten published API-type and packed-install checks passing;
+nine installed-host workflows and no-plan-mode profiles pass. Published
+0.2.3-alpha.1 fails in the unmodified host's LLM initialization before this plugin
+loads because its Cordis/protocol combination lacks Context.root. Code, tests,
+COMPATIBILITY.md, and README disclosures agree. That remaining runtime uncertainty
+is an external verification limitation, not a newly hidden success claim.
+
+HISTORICAL TERMINAL TASK EVIDENCE AND AUDIT CORRECTIONS
+
+T-036 is the terminal task closed inside this window. Its required structure,
+self-check, and review labels (purpose/problems/re-review) are present; its cited
+implementation commit c01ba34 is reachable. The six-net-test claim agrees with
+the diff (seven added test declarations include one replacement). No false
+terminal evidence requiring textual correction was found. Terminal tasks were
+not rewritten. T-037 is reset context and was not retroactively rewritten under
+later rules; the registration commit carries the reset commit component as stated.
+
+The current linter reports historical missing T-ID/review-line warnings for
+0a30097, c12a0d1, 083e627, 4b9040e, 7156e69, 92525d2, 267940f, and 8111323.
+This audit supplies independent cumulative coverage for those changes; it does
+not claim their original commit metadata was repaired. The c5b3400 warning is
+before this window and was already covered by T-037. T-039 should register this
+coverage and H1/H2 as audit corrections/residuals, without changing terminal
+task text or rewriting history. Active T-038 appropriately remains open pending
+implementation commit, final evidence, and the required audit/reset sequence.
+
+VERIFICATION AND LIMITS
+
+Independently run during this audit:
+- python3 tools/agentmap_lint.py --self-test: PASS.
+- python3 tools/agentmap_lint.py --doctor: exit 0; report-only prose/history/budget
+  signals remain. Its REST-style contract counter is not a behavioral test for
+  this plugin's command/event contract.
+- python3 tools/agentmap_lint.py --report: final exit 0, PASS with warnings after
+  the inventory locator repair. Log: /tmp/dsh-cumulative-lint-final.log.
+- Reset resolution, semantic window counting, T-036 reachable commit and test
+  evidence checks, and the temporary-Git H1 reproduction described above.
+
+Evidence read and evaluated, not independently rerun by this cumulative reviewer:
+the ten-release API/packed-host matrix, deterministic real-service smoke runner,
+tag seam assertions, and browser-card evidence. Runtime smoke uses real host
+services but a deterministic LLM, not live providers or the full CLI/native boot.
+test/compatibility.test.js validates the evidence inventory; it is not itself a
+fresh ten-version host test. Earlier sandbox attempts to run Node Git tests here
+hit spawnSync git EPERM; this reviewer therefore does not claim an independent
+full application-test run. The parent owns final application checks and package
+reproduction after the documentation corrections.
+
+Residual product limits are already disclosed: alpha.1 host startup, live-model
+and full CLI/native-runtime validation, ignored files outside snapshots, dirty
+submodules failing visibly, dangling snapshot objects subject to Git GC, and
+unverified future stable releases admitted by the semver range. No remote push,
+PR, upstream mutation, or remote URL claim is verified by this read-only audit;
+the parent must report its gh evidence separately.
+
+FINAL DISPOSITION
+
+PASS. All blocking document and contract findings were repaired by the parent
+and rechecked by this same independent reviewer. The final PRD mode contract,
+SOLUTION journey, schema, locator, date, command/config contract and DOMAIN
+invariants agree with the connected implementation and authoritative design.
+Final agentmap lint passes with historical/report-only warnings. No remaining
+blocking cumulative-audit finding was identified; H1/H2 and compatibility limits
+remain explicitly nonblocking residuals. This disposition does not assert full
+runtime verification for the externally blocked alpha.1 release.
+
+The parent may create T-039 with this evidence and register the new reset after
+the required commit sequence. No additional feature or unrelated historical
+cleanup is requested. This report preserves historical terminal task text and
+does not replace the parent's final application checks or gh delivery evidence.
