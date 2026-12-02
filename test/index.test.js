@@ -162,6 +162,8 @@ test('未注入服务的顶层属性访问零次：条件子上下文未激活�
     await settle();
     assert.ok(unactivated.length >= 4); // commands/typert/settings/systemPrompt 均未激活
     const degradations = services.status.snapshot().degradations;
+    // R-02-008/AC-02 Optional plan mode absence must be visible.
+    assert.equal(degradations.planMode, 'plan mode unavailable');
     assert.equal(degradations.guidelines, 'systemprompt-seam-not-activated');
     assert.equal(degradations.commands, 'registry-seam-missing');
     assert.equal(degradations.settingsCard, 'gateway-seam-missing');
@@ -313,6 +315,7 @@ test('R-01-005/AC-02 wiring 处置矩阵：决策 proceed → steer 送达 + 计
     const services = apply(ctx, {
         enabled: true,
         advisor: { provider: 'test', model: 'm' },
+        codeReview: { enabled: false }, // Loop-gate fixture has no Git workspace.
         gates: { loop: { enabled: true, threshold: 3 } },
         failureMode: 'warn-and-continue',
     });
@@ -347,6 +350,7 @@ test('R-01-005/AC-02 wiring 处置矩阵：决策 revise → steer 送达 + deny
     apply(ctx, {
         enabled: true,
         advisor: { provider: 'test', model: 'm' },
+        codeReview: { enabled: false }, // Loop-gate fixture has no Git workspace.
         gates: { loop: { enabled: true, threshold: 2 } },
         failureMode: 'warn-and-continue',
     });
@@ -378,7 +382,8 @@ test('R-01-005/AC-03 wiring 处置矩阵：决策 blocked × failureMode 三分�
         apply(ctx, {
             enabled: true,
             advisor: { provider: 'test', model: 'm' },
-            gates: { loop: { enabled: true, threshold: 2 } },
+            codeReview: { enabled: false }, // Loop-gate fixture has no Git workspace.
+        gates: { loop: { enabled: true, threshold: 2 } },
             failureMode,
         });
         const preExecute = subscriptions.find((s) => s.event === 'tools/pre-execute').handler;
@@ -425,6 +430,7 @@ test('R-01-005/AC-04 wiring：咨询失败按阻断模式处置（provider 失�
     apply(ctx, {
         enabled: true,
         advisor: { provider: 'test', model: 'm' },
+        codeReview: { enabled: false }, // Loop-gate fixture has no Git workspace.
         gates: { loop: { enabled: true, threshold: 2 } },
         failureMode: 'block-tool',
     });
@@ -443,6 +449,7 @@ test('R-02-003/AC-02 状态快照读活配置：applyConfig 后门配置即时�
     services.applyConfig({
         enabled: true,
         advisor: { provider: 'test', model: 'm2' },
+        codeReview: { enabled: false }, // Loop-gate fixture has no Git workspace.
         gates: { loop: { enabled: true, threshold: 7 } },
         failureMode: 'block-session',
     });
@@ -586,7 +593,7 @@ test('R-02-001/AC-01 SettingsForms 契约：default 导出承载 Config，每顶
     // 宿主发现点：runtime.Config = default.Config（cordis unwrapExports 取 default）
     assert.equal(pluginModule.Config, Config);
     const dict = Config.dict ?? {};
-    assert.equal(Object.keys(dict).length, 16, 'Config 声明 16 个顶层键（与 config.js 字段表双清单对齐；enabled 已退役，T-031）');
+    assert.equal(Object.keys(dict).length, 18, 'Config 声明 18 个顶层键（与 config.js 字段表双清单对齐；enabled 已退役，T-031）');
     for (const [key, child] of Object.entries(dict)) {
         assert.equal(child.meta?.volatile, true, `${key} 必须 volatile（0.2.0 编辑面判定）`);
     }
@@ -939,6 +946,7 @@ test('T-035 接线级执行面守卫：已登记顾问子会话的工具调用�
         enabled: true,
         advisor: { provider: 'test', model: 'm' },
         mode: 'hard', // 硬模式：收口评审生效，发布顾问子会话进入登记表
+        codeReview: { enabled: false }, // Loop-gate fixture has no Git workspace.
         gates: { loop: { enabled: true, threshold: 2 } },
     });
     provide('subagents', subagents);
@@ -968,6 +976,7 @@ test('T-035 deny 短路不进循环门计数：同签名被否决调用零咨询
         enabled: true,
         advisor: { provider: 'test', model: 'm' },
         mode: 'hard',
+        codeReview: { enabled: false }, // Loop-gate fixture has no Git workspace.
         gates: { loop: { enabled: true, threshold: 2 } },
     });
     provide('subagents', subagents);

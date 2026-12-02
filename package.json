@@ -14,7 +14,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ccll/dsh-advisor-flow.git"
+    "url": "git+https://github.com/ipfans/dsh-advisor-flow.git"
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org"
@@ -38,9 +38,10 @@
       "patch": "./cordis.patch.yml"
     },
     "compat": {
-      "dsh": "0.2.0-rc.2",
+      "dsh": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4",
       "seams": [
         "tools/pre-execute",
+        "tools/post-execute",
         "tools/result",
         "session/event",
         "systemPrompt.section",
@@ -51,7 +52,12 @@
         "loader/volatile-update",
         "GatewayService RPC",
         "commands.register",
-        "client configForms (get/whileServed/mutate)"
+        "client configForms (get/whileServed/mutate)",
+        "planMode.get/set (optional)",
+        "agent/turn-stopping",
+        "session.deriveMessages()",
+        "session.snapshotEvents()",
+        "agent.model.current()"
       ]
     },
     "client": {
@@ -64,29 +70,30 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.4",
-    "@deepseek-ai/dsh-agent": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-api-gateway": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-client-connection": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-client-locale": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-plugin-manager": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-client-store": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-commands": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-llm": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-session": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-settings": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-timeout": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-typert-protocol": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-typert-registry": "^0.2.0-rc.2",
-    "@deepseek-ai/schemastery": "^3.18.2"
+    "@deepseek-ai/cordis": "^4.0.4 || ^4.0.6-alpha.2 || ^4.2.0-alpha.2",
+    "@deepseek-ai/dsh-agent": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4",
+    "@deepseek-ai/dsh-api-gateway": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4",
+    "@deepseek-ai/dsh-client-connection": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4",
+    "@deepseek-ai/dsh-client-locale": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4",
+    "@deepseek-ai/dsh-client-store": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4",
+    "@deepseek-ai/dsh-commands": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4",
+    "@deepseek-ai/dsh-llm": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4",
+    "@deepseek-ai/dsh-session": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4",
+    "@deepseek-ai/dsh-settings": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4",
+    "@deepseek-ai/dsh-timeout": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4",
+    "@deepseek-ai/dsh-typert-protocol": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4",
+    "@deepseek-ai/dsh-typert-registry": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4",
+    "@deepseek-ai/schemastery": "^3.18.2 || ^3.18.6-alpha.2 || ^3.20.0-alpha.2"
   },
   "engines": {
-    "node": "^22.19 || >=24"
+    "node": "^22.19 || >=24",
+    "dsh": ">=0.2.2-alpha.2 <0.2.3 || >=0.2.3-alpha.1 <0.2.4"
   },
   "license": "MIT",
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.0.4",
-    "@deepseek-ai/dsh-typert-protocol": "^0.1.5-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.5",
     "@deepseek-ai/schemastery": "^3.18.4",
     "esbuild": "^0.28.2",
     "playwright": "1.62.1"

@@ -1,0 +1,73 @@
+[
+  {
+    "version": "0.2.2-alpha.2",
+    "install": "PASS",
+    "archiveSha256": "f43c17a9040485289ee65e3737ac02e6b96abbdc0811c0346c765b1a861b561e",
+    "pluginFilesVerified": 44,
+    "runtime": "PASS"
+  },
+  {
+    "version": "0.2.2-alpha.3",
+    "install": "PASS",
+    "archiveSha256": "f43c17a9040485289ee65e3737ac02e6b96abbdc0811c0346c765b1a861b561e",
+    "pluginFilesVerified": 44,
+    "runtime": "PASS"
+  },
+  {
+    "version": "0.2.2-rc.1",
+    "install": "PASS",
+    "archiveSha256": "f43c17a9040485289ee65e3737ac02e6b96abbdc0811c0346c765b1a861b561e",
+    "pluginFilesVerified": 44,
+    "runtime": "PASS"
+  },
+  {
+    "version": "0.2.2-rc.2",
+    "install": "PASS",
+    "archiveSha256": "f43c17a9040485289ee65e3737ac02e6b96abbdc0811c0346c765b1a861b561e",
+    "pluginFilesVerified": 44,
+    "runtime": "PASS"
+  },
+  {
+    "version": "0.2.2-rc.3",
+    "install": "PASS",
+    "archiveSha256": "f43c17a9040485289ee65e3737ac02e6b96abbdc0811c0346c765b1a861b561e",
+    "pluginFilesVerified": 44,
+    "runtime": "PASS"
+  },
+  {
+    "version": "0.2.2-rc.4",
+    "install": "PASS",
+    "archiveSha256": "f43c17a9040485289ee65e3737ac02e6b96abbdc0811c0346c765b1a861b561e",
+    "pluginFilesVerified": 44,
+    "runtime": "PASS"
+  },
+  {
+    "version": "0.2.2-rc.5",
+    "install": "PASS",
+    "archiveSha256": "f43c17a9040485289ee65e3737ac02e6b96abbdc0811c0346c765b1a861b561e",
+    "pluginFilesVerified": 44,
+    "runtime": "PASS"
+  },
+  {
+    "version": "0.2.3-alpha.1",
+    "install": "PASS",
+    "archiveSha256": "f43c17a9040485289ee65e3737ac02e6b96abbdc0811c0346c765b1a861b561e",
+    "pluginFilesVerified": 44,
+    "runtime": "BLOCKED",
+    "error": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nError: cannot get property \"undefined\" without inject\n    at provideInvocationAccessor (file:///tmp/dsh-compat/npm/0.2.3-alpha.1/node_modules/@deepseek-ai/dsh-typert-protocol/lib/index.js:362:23)\n    at bindTypertRemote (file:///tmp/dsh-compat/npm/0.2.3-alpha.1/node_modules/@deepseek-ai/dsh-typert-protocol/lib/index.js:333:23)\n    at new TypertRemoteService (file:///tmp/dsh-compat/npm/0.2.3-alpha.1/node_modules/@deepseek-ai/dsh-typert-protocol/lib/index.js:352:23)\n    at new LlmRuntime (file:///tmp/dsh-compat/npm/0.2.3-alpha.1/node_modules/@deepseek-ai/dsh-llm/lib/index.js:1856:4)\n    at Fiber.execute (file:///tmp/dsh-compat/npm/0.2.3-alpha.1/node_modules/@deepseek-ai/cordis/lib/index.js:362:24)\n    at file:///tmp/dsh-compat/npm/0.2.3-alpha.1/node_modules/@deepseek-ai/cordis/lib/index.js:436:34\n    at file:///tmp/dsh-compat/plugin-smoke.mjs:48:92\n\nNode.js v24.22.1\n"
+  },
+  {
+    "version": "0.2.3-alpha.2",
+    "install": "PASS",
+    "archiveSha256": "f43c17a9040485289ee65e3737ac02e6b96abbdc0811c0346c765b1a861b561e",
+    "pluginFilesVerified": 44,
+    "runtime": "PASS"
+  },
+  {
+    "version": "0.2.3-alpha.3",
+    "install": "PASS",
+    "archiveSha256": "f43c17a9040485289ee65e3737ac02e6b96abbdc0811c0346c765b1a861b561e",
+    "pluginFilesVerified": 44,
+    "runtime": "PASS"
+  }
+]

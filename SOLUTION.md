@@ -1,7 +1,7 @@
 ---
 doc-type: solution
 mutation: living
-核对日期: 2026-10-22
+核对日期: 2026-12-03
 owner: agent 主笔，项目属主审批
 ---
 
@@ -16,7 +16,7 @@ owner: agent 主笔，项目属主审批
 | 系统上下文 | 适用: 插件与宿主、执行者、顾问路由、会话主的边界决定全部接缝 | 系统上下文图 |
 | 一级静态分解 | 适用: 插件由十个能力模块组成，模块归属需先定 | 一级静态分解图 |
 | 内部组件分解 | 适用: 门控判定管线与素材装配管线是正确性、隐私与非阻断性的核心 | 内部组件分解图 |
-| 运行时交互 | 适用: 咨询往返、门阻断与素材出境是三个架构级时序；业务旅程判定: 无跨角色端到端业务旅程——PRD 两角色各自独立成环，执行者侧咨询与门评审闭环于单会话内，会话主侧配置与核算是独立运维操作，无任一验收点要求第二角色在同一旅程内接力，故不设旅程图，失败分支由本图与收口评审时序承载 | 运行时交互图 |
+| 运行时交互 | 适用: 咨询往返、门阻断与素材出境；R-01-010 要求 Executor 提交计划、Advisor 评审后由会话主批准，跨角色路径见「计划批准与实施旅程」 | 运行时交互图 |
 | 数据与领域模型 | 适用: 咨询/意见/用量/门记录/意见台账是跨模块数据契约 | 数据与领域模型图 |
 | 状态与生命周期 | 适用: 咨询生命周期、意见回写生命周期与顾问运行态是失败语义的载体 | 状态与生命周期图 |
 | 数据流与信任边界 | 适用: 会话素材出境与顾问输出入境是隐私设计的主体 | 数据流与信任边界图 |
@@ -131,11 +131,32 @@ flowchart TB
 ```
 
 - 观察器只读：从 `tools/result` 消费结果事件维护失败与循环计数；`session/event` 仅承载压缩/重置。
-- 循环门是唯一硬门：命中即同步咨询，决策三值（proceed/revise/blocked）按阻断模式处置。
+- 循环门与实施评审独立：循环门命中即同步咨询，决策三值（proceed/revise/blocked）按阻断模式处置。
 - 门组件自身异常 fail-open（放行 + 记录）；咨询失败按阻断模式处置。
 - 素材装配是咨询唯一通道：三入口（工具/手动/门）共用同一装配管线（R-02-006）。
 
 ## 运行时视图
+
+### 计划批准与实施旅程
+
+```mermaid
+flowchart TD
+    submit[Executor 提交 exit_plan_mode 计划] --> review[Advisor 计划评审]
+    review -->|revise / blocked / 失败| revise[拒绝工具，Executor 修改后重试]
+    revise --> submit
+    review -->|proceed| approve{会话主经宿主批准?}
+    approve -->|否| revise
+    approve -->|是| baseline[先捕获 headCommitId 与 snapshotId]
+    baseline --> work[Executor 实施]
+    work --> finish{自然收口时存在实施差异?}
+    finish -->|否| close[允许收口]
+    finish -->|是| codeReview[Advisor 对照原基线评审]
+    codeReview -->|proceed| close
+    codeReview -->|revise / blocked / 失败| work
+```
+
+- `/plan off` 绕过计划评审但仍触发基线；未用计划模式时由首次变更工具前捕获。
+- `/advisor skip-code-review` 是会话主显式跳过当前变更的路径，不表示审查通过。
 
 ### 运行时交互图
 
@@ -200,7 +221,7 @@ sequenceDiagram
 ```
 
 - 门内联等待有硬上限（`callTimeoutMs`）；超时按阻断模式处置并记录。
-- 三类守则（计划/失败/收尾）+ 公共约定行（空对象调用/自定义触发/剩余次数预告）经 `ctx.systemPrompt.section` 注入执行者系统提示（文本函数实时求值），非拦截门；硬拦截门仅循环门。
+- 三类守则（计划/失败/收尾）+ 公共约定行（空对象调用/自定义触发/剩余次数预告）经 `ctx.systemPrompt.section` 注入执行者系统提示（文本函数实时求值），非拦截门；另有独立的计划硬门与基线代码评审，见「实施评审」。
 - 门咨询被 caller 中止时按阻断模式处置（abort 极性语义见「运行时、并发与失败语义」）。
 
 ## 数据视图
@@ -211,7 +232,7 @@ sequenceDiagram
 classDiagram
     class Consultation {
         +adviceId: UUID
-        +entry: tool|manual|gate|turn-review
+        +entry: tool|manual|gate|turn-review|plan-review|code-review
         +state
         +素材区字节数
     }
@@ -256,8 +277,8 @@ classDiagram
 
 - 用量缺失项显式记 `unavailable`，不得落零。
 - 素材不出现在意见与用量记录中，只存脱敏摘要与长度计数；回写记录以 HMAC 哈希承载意见原文，不落明文。
-- 持久化 schema 版本化评估: 唯一持久化 schema 是回写台账 JSONL，记录携带显式版本字段 `v: 1`（lib/outcomes.js:132，pi 逐字移植形态）。
-- 台账演进口径: 咨询/用量/意见账本为会话内存态不落盘，仓内无台账读回消费方；结构演进以版本字段递增承载，读取兼容由外部消费方承担。
+- 持久化 schema: 回写台账 JSONL 携带 `v: 1`；实施基线另存 `version: 1` 私有 JSON，按顶层会话 ID 哈希命名，位于 `$XDG_STATE_HOME/dsh-advisor-flow`，缺省为 `~/.local/state/dsh-advisor-flow`。
+- 台账演进口径: 咨询/用量/意见账本仍为会话内存态，回写 JSONL 无仓内读回消费方。基线记录由实施评审读回；版本或会话 ID 不符、记录不可读均标记失败并阻止重新建立晚于实施的基线。新 schema 版本须显式兼容或拒绝，不能静默重设。
 
 ### 状态与生命周期图
 
@@ -378,12 +399,16 @@ flowchart TD
   - `/advisor status`：启用态、模型路由、守则开关与循环门配置、待处理数、最近活动、累计用量摘要、逐次明细、剩余次数、门决策统计与干预计数。（R-02-002/AC-03、AC-04、AC-05；R-02-003/AC-02、AC-03；R-01-009/AC-10 介入强度呈现）
   - `/advisor gates`：守则开关、循环门阈值与阻断模式只读回读。（R-02-003/AC-02 门控状态查询）
   - `/advisor on|off|toggle`：会话级临时开关，不写持久配置；裸 `/advisor` 等价 toggle（UX 扩展项，无对应需求条目）。
+  - `/advisor pin-baseline`：固定实施前基线并显示 headCommitId 与 snapshotId；已有基线不覆盖。
+  - `/advisor code-review`：立即按原基线评审；`/advisor skip-code-review` 显式跳过当前变更，不宣称通过。`/advisor status` 同时显示基线、评审状态与宿主缝降级。（R-01-011、R-02-008）
 - **设置命名空间** `advisor-flow`（profile 行配置 entry config，宿主 SettingsForms 经模块 `Config` 导出驱动 describe/update（C-026）；默认值对齐 pi 0.8.2，C-008；偏离项: failureMode 默认 block-tool，C-017；mode 缺省经 C-032 回归 soft，与 pi 一致）：
   - 需求归属: 整节承载 R-02-001 配置面；键级关联需求就地标注。
   - 咨询功能启用状态由配置派生：`advisor.provider` 与 `advisor.model` 齐备即启用，任一缺失即整体禁用且状态可查询（R-02-001/AC-03/AC-13；无独立启用开关）；settings.yaml 遗留 `enabled` 键按弃用处理——告警并忽略，停用走宿主插件级开关（C-030）。`advisor.provider`、`advisor.model`、`advisor.reasoningEffort?`、`advisor.maxTokens?`（可选；缺省 = 跟随宿主对所选模型的配置——经 llm.resolveModelInfo 取模型声明值，未声明则省略请求参数；显式配置覆盖）、`advisor.callTimeoutMs`（默认 600000，偏离 pi 180s 记 C-015）（无重试）
   - `contextMaxChars`（默认 15000）、`gitContextMaxChars`（默认 20000）
   - `gates.plan|failure|completion`：`enabled`（默认 true，守则开关）
   - `gates.loop`：`enabled`（默认 true）、`threshold`（默认 3，下界 2）
+  - `planReview`：`enabled` 默认 true、`tools` 默认 `[exit_plan_mode]`、`failureMode` 固定 `block-tool`；缺少 plan mode 时降级并显示原因。用户可用 `/plan off` 绕过计划评审。（R-01-010）
+  - `codeReview`：`enabled` 默认 true、`mutatingTools` 默认 `[write, edit, str_replace_editor, bash, pwsh]`、`failureMode` 固定 `block-close`。两项评审独立于 mode；有实施差异时先执行基线评审，没有差异时才执行可选回合评审。（R-01-011）
   - `failureMode`：`block-tool`（默认；偏离 pi 0.8.2 的 block-session，记 C-017）/ `warn-and-continue` / `block-session`
   - `mode`：介入强度——`soft`（默认，守则建议，pi 行为；C-022 的缺省 hard 裁定经 C-032 废弃）/ `hard`（回合收口前强制收口评审）。
     - 设置卡中介入强度控件置于表单首位、高于其余选项（C-022）。
@@ -393,6 +418,7 @@ flowchart TD
   - `modelWhitelist`（可选清单：顾问模型白名单，门/手动/轮询入口检查）
   - `toolPolicies`（工具名 → full|summary|exclude，per-tool 披露策略，默认 full）
   - `privacy.repoContext(off|summary|full，默认 summary)`、`privacy.toolResultMaxBytes`（默认 8192）、`privacy.toolResultMaxLines`（未配置 = 200 运行时兜底，东家裁决记档待联调对照核定，T-012）、`privacy.fileContent(默认 false，tracked)`、`privacy.untrackedContent(默认 false)`、`privacy.trackedFileContent(默认 false，tracked 移交授权，R-01-001/AC-07)`、`privacy.redactSecrets(默认 false，对齐 pi；开启时六类形状替换)`
+  - `privacy.codeReviewDiff` 默认 true：独立于普通 `repoContext` 档位，向基线评审披露已跟踪 patch；关闭时仅发提交、路径与统计并声明审查不完整。未跟踪正文仍受 `privacy.untrackedContent` 控制。（R-01-011/AC-04、R-02-004）
 - `userPreferences`（可选非空字符串，缺省=无偏好区；素材装配偏好区来源，R-02-006/AC-05）
 - `scout.enabled`（默认 false；Scout 策展二次调用开关）与 `scout.timeoutMs`（缺省 = 不限，接线层兜底 30s）
 - `presentation`：`subagent`（默认；咨询经 `ctx.subagents.start` one-shot 顾问子会话发起，会话界面出现顾问子会话条目，R-02-007）/ `direct`（保持 llm.stream 直调，无子会话条目）；非法值按库纪律拒绝（invalid-value-rejected，与 failureMode 同型），配置被拒时功能禁用且原因可查；子会话缝缺失或发布前发起失败时自动降级 direct 并显性化（R-02-007/AC-03，运行时语义）
@@ -428,13 +454,43 @@ flowchart TD
 | R-02-006 | 咨询服务 | SOLUTION.md#咨询服务 | lib/materials.js；lib/git-context.js；lib/observer.js；lib/consultation.js（collectFileEntries、resolveWorkspaceCwd） |
 | R-02-007 | 咨询服务 | SOLUTION.md#咨询服务 | lib/subsession.js；lib/consultation.js；lib/subsession-guard.js |
 | R-01-009 | 门控服务 | SOLUTION.md#门控服务 | lib/turn-review.js；lib/reviewer-classifier.js；lib/consultation.js；lib/delivery.js |
+| R-01-010 | 实施评审 | SOLUTION.md#实施评审 | lib/implementation-review.js；lib/index.js |
+| R-01-011 | 实施评审 | SOLUTION.md#实施评审 | lib/baseline.js；lib/implementation-review.js |
+| R-02-008 | 实施评审 | SOLUTION.md#实施评审 | lib/index.js；package.json；COMPATIBILITY.md |
 
 ## 子系统与模块
+
+### 实施评审
+
+- 职责: 承接 R-01-010、R-01-011、R-02-008，独立于 mode（仍默认 soft）；决策见 RATIONALE/C-036-plan-baseline-review.md。
+- 计划硬门: 存在 planMode 服务且正文通过宿主标题格式时，在 tools/pre-execute 先咨询。
+  - 只有 proceed 调用 next；revise、blocked、超时、空意见、预算耗尽拒绝本工具。
+  - 用户批准仍由宿主执行；/plan off 可显式绕过；缺少服务在状态中明确降级。
+- 基线捕获: 优先在 awaited tools/post-execute 的 result.value.approved 为 true 时保存。
+  - 次选 session/event 中 plan/mode.active=false；首次变更工具前；手动 pin-baseline。
+  - 顶层会话只保存一次；子会话变更归属顶层；Advisor 子会话仍禁用全部工具。
+  - headCommitId 指实施前 HEAD；snapshotId 用临时索引与无引用 commit-tree 覆盖脏状态。
+  - 临时索引清除隐藏变更标记，保留稀疏缺失路径；不改变用户 HEAD、索引、stash、工作区。
+  - 会话记录以 ID 哈希作文件名，存插件私有状态目录；不调用 appendPluginRecord。
+- 基线评审: 自然收口且非规划时，对照 snapshotId 的当前树与 HEAD 指纹。
+  - 已提交、未提交及未跟踪修改一并计入；proceed 后指纹不变不重评，新增修改保持原基线。
+  - 基线/对象无效、Advisor 失败、revise/blocked 均 steer 反对收口；显式 skip 不冒充通过。
+  - 基线丢失时递归检查持久子会话目录；子历史不可读则保守阻断，不能重设到当前 HEAD。
+  - 比较评审前后指纹，防止评审期间的新修改继承批准。
+  - 基线评审优先；无实施变更才允许上游可选 turn-review 路径。
+- 隐私: codeReviewDiff 默认披露 tracked patch，属于普通 summary 档的明确例外。
+  - 未跟踪正文默认不披露，只报路径与大小；脱敏先于截断。
+  - 关闭正文、截断、二进制均明确不完整；脏子模块拒绝快照，不能声称覆盖。
+- 兼容: 能力探测而非版本分支；Context.root 符号/旧 root 属性窄适配。
+  - tools.register 只传一个参数；提示段只用稳定字段；LLM 不传自定义 purpose。
+  - 十个版本声明、类型检查、安装与运行限制见 COMPATIBILITY.md。
+- 代码位置: lib/baseline.js；lib/implementation-review.js；lib/index.js；lib/consultation.js。
+- 分歧与边界: FORK.md；已授权产品需求见本次实施任务 T-038。
 
 ### 咨询服务
 - 职责: 顾问模型调用的唯一入口——经素材装配器的上下文组装（六区共享预算、先脱敏后截断）、子会话呈现缝发起（`subagents.start` one-shot 顾问子会话，缝缺失或发布前失败降级 llm.stream 直调；承接 R-02-007）、reasoningEffort 能力门控、回复协议英文提示词（按需咨询 Verdict 行 / 循环门与收口评审 Decision 行）、决策行对抗性解析、UUID adviceId 分配、意见账本（issue/reserve/commit/release）、用量记录（承接 R-01-001、R-01-002、R-01-008、R-01-009、R-02-004、R-02-005、R-02-006、R-02-007）
 - 关键内部结构:
-  - 入口枚举 `entry ∈ tool|manual|gate|turn-review`；`turn-review` 为收口评审入口（C-021），Decision 协议问句聚焦执行者本轮行为，素材六区契约不变。
+  - 入口枚举 `entry ∈ tool|manual|gate|turn-review|plan-review|code-review`；`turn-review` 为收口评审入口（C-021），Decision 协议问句聚焦执行者本轮行为，素材六区契约不变。
   - `turn-review` 意见不入意见账本、用量照常入台账（与 gate 意见同口径）。
 - 关键内部结构:
   - LLM 服务从应用根解析（`ctx.root?.get('llm') ?? ctx.llm`），防隔离作用域 NO_ADAPTER。
@@ -562,7 +618,7 @@ flowchart TD
 ## 横切约束
 
 - 非阻断性优先于功能完整：任何 advisor 路径不得 park 主循环（见 DOMAIN 不变量）。
-- 门内联等待是唯一同步点，且受 `callTimeoutMs` 硬约束、超时按阻断模式处置。
+- 循环门、计划与基线评审均等待咨询完成，且受 `callTimeoutMs` 硬约束、超时按阻断模式处置。
 - 素材出境单一通道：四入口（工具/手动/门/收口评审）一律经素材装配器；禁止旁路直拼消息。
 - 宿主载体契约（dsh 0.1.5-rc.1 / dsh-tools 0.1.5-rc.2）：工具载体 `{name, arguments, agent, callId, token, signal}`；结果缝 `(exec, result)`、失败真值 `result.isError`；送达消息 content 为 ContentBlock 数组且带 id；工具定义必须含 `output {schema, render}`；执行者守则经 `ctx.systemPrompt.section`（text 函数实时求值）。
 - LLM 请求契约（dsh-llm GenerateOptions）：`messages[].content` 为 ContentBlock 数组；`system` 为字符串；流 chunk 为 `text-delta`/`usage`/`finish`。
@@ -578,9 +634,9 @@ flowchart TD
 ## 运行时、并发与失败语义
 
 - **门内联等待**：循环门命中时工具调用暂停等待咨询完成（同步 await），上限 `callTimeoutMs`（默认 600s，可配，C-015）；超时按阻断模式处置并记录。
-- **子会话呈现语义**（R-02-007）：`presentation=subagent`（默认）时咨询经 `subagents.start(呈现提供方, {label, prompt, parent, signal, agentOptions, toolFilter})` 以 one-shot 顾问子会话发起——label 标识顾问与入口（`Advisor review (tool|manual|gate|turn-review)`），prompt 承载装配素材（六区契约不变），`agentOptions` 覆盖为顾问路由（provider/model/能力门控 effort/maxTokens），`toolFilter={allow:[]}` 零工具（NG-1），协议提示经子会话 persona 承载；结算 `SubagentResult.output` 取意见文本（非文本块过滤），空输出 = 失败（AC-06），`stopReason: 'error'` 映射 ADVISOR_FAILED。呈现提供方「可用」的判定为语义合规：不继承父上下文（素材由 prompt 全量承载，保 R-02-006 契约）且声明 `agentOptions` 与 `toolFilter` 能力——判定先于 start（经 `getProvider`/`subagents.list()` 名单解析），无可用提供方即发布前失败。发布前失败（缝缺失、名单无可用提供方、start 拒绝）降级 llm.stream 直调并记降级原因（AC-03）；发布后的 run 失败（含 `run.result` rejection）映射失败/中止终态、不降级重发（AC-04）。run 句柄在结算或中止后于 finally 无条件 `dispose()`。
+- **子会话呈现语义**（R-02-007）：`presentation=subagent`（默认）时咨询经 `subagents.start(呈现提供方, {label, prompt, parent, signal, agentOptions, toolFilter})` 以 one-shot 顾问子会话发起——label 标识顾问与入口（`Advisor review (tool|manual|gate|turn-review|plan-review|code-review)`），prompt 承载装配素材（六区契约不变），`agentOptions` 覆盖为顾问路由（provider/model/能力门控 effort/maxTokens），`toolFilter={allow:[]}` 零工具（NG-1），协议提示经子会话 persona 承载；结算 `SubagentResult.output` 取意见文本（非文本块过滤），空输出 = 失败（AC-06），`stopReason: 'error'` 映射 ADVISOR_FAILED。呈现提供方「可用」的判定为语义合规：不继承父上下文（素材由 prompt 全量承载，保 R-02-006 契约）且声明 `agentOptions` 与 `toolFilter` 能力——判定先于 start（经 `getProvider`/`subagents.list()` 名单解析），无可用提供方即发布前失败。发布前失败（缝缺失、名单无可用提供方、start 拒绝）降级 llm.stream 直调并记降级原因（AC-03）；发布后的 run 失败（含 `run.result` rejection）映射失败/中止终态、不降级重发（AC-04）。run 句柄在结算或中止后于 finally 无条件 `dispose()`。
 - **失败处置**：无重试——咨询失败（provider 错误、空回复、缺决策行、矛盾决策行、预算耗尽）上抛为门失败类别，按阻断模式处置，原因 info 级留痕。
-- **收口评审语义**（C-021，`mode=hard`）：回合收口前同步评审；评审对象是执行者回合与执行类子会话收口（顾问子会话与审核类子会话豁免见下两条）；proceed 放行收口（意见仅日志留痕），revise/blocked 使意见全文经 steer 送达、执行者带意见续跑（steer 即反对收口）；同回合同一收口事件至多一次评审（已评审标记放行后续派发）；评审失败（超时/空意见/预算耗尽/呈现失败）一律放行收口并留痕；`failureMode` 不适用于收口缝；软模式下会话压缩/重写事件后经 steer 送达一条守则提醒（非阻断、不发起咨询）。
+- **收口评审语义**（C-021，`mode=hard`）：无实施差异需要基线评审时，回合收口前同步评审；评审对象是执行者回合与执行类子会话收口（顾问子会话与审核类子会话豁免见下两条）；proceed 放行收口（意见仅日志留痕），revise/blocked 使意见全文经 steer 送达、执行者带意见续跑（steer 即反对收口）；同回合同一收口事件至多一次评审（已评审标记放行后续派发）；评审失败（超时/空意见/预算耗尽/呈现失败）一律放行收口并留痕；`failureMode` 不适用于收口缝；软模式下会话压缩/重写事件后经 steer 送达一条守则提醒（非阻断、不发起咨询）。
 - **顾问子会话豁免**：
   - 顾问子会话不是执行者（R-01-009/AC-05 评审对象是执行者回合收口），其收口不评审。
   - 呈现缝发布成功即登记子会话 id。
@@ -602,7 +658,7 @@ flowchart TD
   - 判定复用收口评审豁免的共享分类器（同清单 `turnReviewExemptPatterns`、同 fail-open 语义——守卫失败或缝缺失放行，沿用引擎禁用与预算路径）。
   - 判定前先应用文件配置（与包装引擎同一读时求值原语）——盘上 mode 切换后的首次调用按新档位判定。
   - 拒绝 reason 明示属预期、勿重试与替代路径；拒绝计数 info 留痕并入 `/advisor status`。
-  - 硬模式下工具面关闭且收口评审是唯一自动 advisor 入口；拒绝审核类子会话自咨询，避免元评审与第二递归向量。
+  - 硬模式下工具面关闭且收口评审是该模式的自动 advisor 入口；计划与基线评审独立启用；拒绝审核类子会话自咨询，避免元评审与第二递归向量。
 - **子会话执行面守卫**（T-035；C-034）：
   - 缺陷事实：宿主把委派工具（`subagent`、`list_subagent_models`）注册进被 spawn 子会话的 own 工具层——dsh-tools 语义「restriction 只过滤继承面（全局层与祖先层），own 层注册恒可见」，`toolFilter={allow:[]}` 剥不掉；真机实证（mailai-models 2026-10-19）顾问子会话据此把核验任务委派给持全量工具的子代理执行，NG-1/R-02-007/AC-05 被击穿。
   - 插件侧防御双层：指令面——persona 附加禁委派段（禁止调用 subagent/list_subagent_models）；能力面——`tools/pre-execute` 第一级否决（对已登记顾问子会话内的一切工具调用 deny，与循环门同一 waterfall）。

@@ -7,7 +7,7 @@ English | [简体中文](README.zh-CN.md)
 
 A DeepSeek Harness (DSH) plugin that ports the [pi-advisor-flow](https://github.com/philipbrembeck/pi-advisor) executor/advisor workflow to DSH. Everyday work runs on the everyday model; at key decisions, after repeated failures and before a turn closes, a stronger advisor model provides a second opinion. The advisor only advises — it never takes over the work (no tools, no file edits), and the session owner keeps full configurability and visibility over cost, privacy and blocking behavior.
 
-Observable behavior is aligned with pi-advisor-flow 0.8.2 (divergences are listed item by item in `RATIONALE.md`).
+This fork retains the upstream pi-advisor-flow 0.8.2 integration and adds plan and baseline reviews. See [FORK.md](FORK.md) for the behavior changes and `RATIONALE/` for earlier decisions.
 
 <p align="center">
   <picture>
@@ -23,39 +23,35 @@ Observable behavior is aligned with pi-advisor-flow 0.8.2 (divergences are liste
 - **Manual consultation**: the session owner can trigger a consultation at any time with `/advisor-manual [focus]`, and cancel one in flight with `/advisor cancel`.
 - **Hard loop gate**: when the same tool call with an equivalent signature repeats up to the threshold (default 3), the host intercepts the call *before* it executes and asks the advisor to review; the advisor answers with a three-value decision — `proceed | revise | blocked` — and `blocked` is handled according to the configured blocking mode (`warn-and-continue | block-tool | block-session`).
 - **Executor guidelines**: before-plan / after-failure / before-completion guidelines are injected into the system prompt as soft constraints (on by default; the text matches the pi 0.8.2 English original verbatim).
-- **Hard completion review (default mode)**: in the default *hard* intervention mode, every executor turn is reviewed by the advisor before it closes; a `revise` or `blocked` verdict sends the full advice back to the executor to keep working. In *soft* mode the plugin behaves exactly like pi-advisor-flow: guidelines only.
+- **Plan and baseline reviews (default)**: Advisor reviews a plan before host user approval, then reviews implementation changes against a saved Git snapshot before completion. `mode: soft` remains the default; optional `mode: hard` adds the upstream per-turn review when no baseline change needs review.
 - **Outcome recording**: the `record_advisor_outcome` tool lets the executor voluntarily record whether an advice was followed and validated (one-shot JSONL entries, advice text stored as an HMAC hash; off by default).
 - **Usage ledger and status**: per-call and cumulative input/output/cache tokens with cost details, categorized by trigger (on-demand / manual / gate); `/advisor status` shows the model routing, gate state and gate decision statistics.
-- **Privacy tiers**: repo context `off | summary | full`, file contents never leave the machine without an independent opt-in (ownership-checked), and secret-shaped values are replaced with placeholders before anything is sent — redaction runs *before* truncation.
-- **Non-blocking guarantee**: any advisor or gate failure never stalls the main agent loop.
+- **Privacy tiers**: ordinary consultation uses `off | summary | full` repo context and requires independent opt-in for file attachments. Baseline code review defaults to sending tracked patches through `privacy.codeReviewDiff`, independently of that tier. Untracked bodies still require opt-in. When enabled, secret redaction runs before truncation.
+- **Failure policy**: ordinary consultation failures return control; loop failures follow `failureMode`. Plan review failures deny exit and baseline review failures oppose completion until retried or explicitly skipped.
 
 ## Install
 
-```sh
-dsh plugin --profile web add dsh-advisor-flow
-```
-
-The npm package ships prebuilt, so no local build step is needed. If the settings card does not appear after installing, restart `dsh web` once. A listing on [dsh-market](https://github.com/dsh-market/dsh-market#readme) (`dsh plugin --profile web add dshmarket`), the plugin market inside DSH, is in progress via the curated [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin) index.
-
-npm publication is in progress — until it lands, install straight from this repository:
+The fork changes are available on the implementation branch and have not been published to npm:
 
 ```sh
-dsh plugin --profile web add github:ccll/dsh-advisor-flow
+dsh plugin --profile web add github:ipfans/dsh-advisor-flow#feat/plan-baseline-reviews
 ```
 
-No host source patches and no postinstall scripts — plugin integration is declared entirely through the standard `dsh.bundle` manifest (`cordis.patch.yml` declares the plugin's own insertion, not a modification of DSH). Version assumptions about DSH's plugin seams are declared in `package.json` under `dsh.compat`.
+The repository includes the built settings card. If it does not appear after installing, restart `dsh web` once.
+
+No host source patches and no postinstall scripts — plugin integration uses the standard `dsh.bundle` manifest (`cordis.patch.yml` declares the plugin's insertion). The host checks `engines.dsh`; `dsh.compat` records the same version range and integration seams.
 
 ## Requirements
 
-- DSH web, tested against `@deepseek-ai/dsh@0.1.5-rc.1` (see `dsh.compat` in `package.json`).
+- DSH prereleases listed in [COMPATIBILITY.md](COMPATIBILITY.md): all ten versions have published-type checks; nine pass installed-host runtime tests. `0.2.3-alpha.1` has a host dependency startup defect before plugin loading. Stable `0.2.2` and `0.2.3` are untested.
 - An advisor model reachable through DSH's own model routing — pick any provider/model already configured in DSH; the plugin reuses the host LLM service and never talks to providers directly.
 
 ## Configuration
 
 Configuration lives in the `advisor-flow` namespace of `settings.yaml` and can also be edited in the web settings card. Changes apply live, no restart needed. Highlights:
 
-- Enable prerequisites: `advisor-flow.enabled: true` plus `advisor.provider` / `advisor.model`; with an incomplete configuration the whole feature stays disabled and the reason is queryable via `/advisor status`.
-- `mode` — intervention strength: `hard` (default; forces a completion review before every turn closes) or `soft` (guidelines only, pi behavior).
+- Enable prerequisites: set both `advisor.provider` and `advisor.model`; incomplete configuration disables the feature and `/advisor status` explains why. The legacy `enabled` configuration key is ignored; `/advisor on|off` controls the session switch.
+- `mode` — intervention strength: `soft` (default; upstream guidelines) or `hard` (optional upstream per-turn completion review). The two implementation reviews are separate switches.
 - `advisor.callTimeoutMs` — overall timeout for one consultation, default 600000 ms (10 minutes).
 - `advisor.maxTokens` — output cap for one consultation; by default it follows the host's configured cap for the selected model.
 - Loop-gate threshold defaults to 3 (minimum 2); the three guidelines and the loop gate are on by default; secret redaction is off by default (enable it in the settings card — recommended, secret-shaped values are then sent as placeholders).
@@ -64,11 +60,12 @@ Configuration lives in the `advisor-flow` namespace of `settings.yaml` and can a
 
 ```yaml
 advisor-flow:
-  enabled: true
   advisor:
     provider: deepseek-official
     model: deepseek-reasoner
-  mode: hard
+  mode: soft
+  planReview: { enabled: true, failureMode: block-tool }
+  codeReview: { enabled: true, failureMode: block-close }
   gates:
     plan: { enabled: true }
     failure: { enabled: true }
@@ -77,13 +74,23 @@ advisor-flow:
   failureMode: block-tool
   privacy:
     repoContext: summary
+    codeReviewDiff: true
+    untrackedContent: false
     redactSecrets: true
 ```
+
+See [FORK.md](FORK.md) for baseline storage, privacy exceptions, recovery and upstream differences.
 
 ## Commands
 
 - `/advisor-manual [focus]` — start a manual consultation immediately; cancel one in flight with `/advisor cancel`.
 - `/advisor [on|off|toggle|status|gates|cancel]` — session-level switch and status queries; bare `/advisor` toggles.
+
+- `/advisor pin-baseline` — capture the pre-implementation commit and worktree snapshot without calling Advisor.
+- `/advisor code-review` — review changes against that snapshot.
+- `/advisor skip-code-review` — explicitly skip review for current changes; future mutations re-enable it.
+- `/advisor status` — includes both baseline IDs and failures.
+- `/plan off` — bypasses plan-text review and captures a baseline if none exists.
 
 ## Development
 
